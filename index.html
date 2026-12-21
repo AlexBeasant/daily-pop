@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Daily Pop: one balloon, everyone, every day</title>
+<meta name="claude:search" content="Daily Pop is a push-your-luck browser game: everyone gets the same balloon each day, pumps it to build points and banks before it pops. Bright cartoon balloon on a purple night sky with big Pump and Bank buttons, a pop explosion, a results panel, streak stats and spoiler-free sharing with friend challenge links. Similar to Wordle-style daily games and balloon risk games.">
+<meta name="description" content="One balloon a day. Everyone in the world gets the same one. Pump it as far as you dare, then bank. Pop it and you score nothing.">
+<meta property="og:title" content="Daily Pop 🎈">
+<meta property="og:description" content="Everyone gets the same balloon today. How far will you pump it?">
+<meta property="og:image" content="https://playdailypop.com/cover.jpg">
+<meta property="og:url" content="https://playdailypop.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1a1033">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%88%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#1a1033;color:#fff;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#ui>*{pointer-events:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 0}
+.logo{font-weight:900;font-size:22px;letter-spacing:.5px;line-height:1}
+.logo small{display:block;font-size:12px;font-weight:700;opacity:.65;letter-spacing:.3px;margin-top:4px}
+.icons{display:flex;gap:6px}
+.icon{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer}
+.icon:active{transform:scale(.94)}
+#hud{text-align:center;margin-top:10px;pointer-events:none}
+#score{font-weight:900;font-size:clamp(48px,14vw,84px);line-height:1;letter-spacing:-1px;text-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .08s}
+#score.bump{transform:scale(1.12)}
+#sub{font-weight:800;font-size:15px;opacity:.8;margin-top:6px;min-height:20px}
+#badge{display:inline-block;font-size:11px;font-weight:900;letter-spacing:1px;padding:3px 8px;border-radius:999px;background:#ffcc00;color:#1a1033;margin-bottom:6px}
+#spacer{flex:1;pointer-events:none}
+#controls{display:flex;gap:12px;padding:0 16px 18px;align-items:stretch}
+.btn{border:0;border-radius:20px;font-weight:900;font-family:inherit;color:#fff;cursor:pointer;letter-spacing:.5px;transition:transform .06s,filter .1s;box-shadow:0 6px 0 rgba(0,0,0,.28)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.btn:disabled{filter:grayscale(1) brightness(.7);cursor:default}
+#bankBtn{flex:1;background:#18b35b;font-size:20px;padding:18px 10px;line-height:1.1}
+#bankBtn small{display:block;font-size:13px;opacity:.85;font-weight:800}
+#pumpBtn{flex:1.25;background:#ff6a1a;font-size:30px;padding:18px 10px}
+.sheet{background:#fff;color:#1a1033;border-radius:24px 24px 0 0;padding:18px 18px 22px;max-height:72vh;overflow:auto;box-shadow:0 -10px 40px rgba(0,0,0,.35);animation:up .35s cubic-bezier(.2,1.2,.4,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet h2{font-size:30px;font-weight:900;line-height:1.05}
+.sheet p{font-size:16px;line-height:1.4;margin-top:8px}
+.sheet .muted{opacity:.6;font-size:14px}
+.sheet .big{width:100%;margin-top:14px;font-size:20px;padding:16px}
+.green{background:#18b35b}.orange{background:#ff6a1a}.purple{background:#6d3df5}.dark{background:#1a1033}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+.banner{background:#ffcc00;color:#1a1033;border-radius:14px;padding:10px 12px;font-weight:800;font-size:15px;margin-bottom:10px}
+.reveal{background:#f3efff;border-radius:14px;padding:12px;margin-top:12px;font-size:15px;line-height:1.4}
+.reveal b{font-size:17px}
+.namebox{white-space:nowrap;display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;font-weight:700}
+.namebox input{flex:1;min-width:0;width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid #ddd;outline:none;-webkit-user-select:text;user-select:text}
+.namebox input:focus{border-color:#6d3df5}
+.links{display:flex;justify-content:center;gap:18px;margin-top:14px}
+.link{background:none;border:0;font:inherit;font-weight:800;color:#6d3df5;font-size:15px;cursor:pointer;text-decoration:underline}
+.count{text-align:center;margin-top:14px;font-weight:800;font-size:14px;opacity:.7}
+.count b{font-variant-numeric:tabular-nums;font-size:18px;opacity:1;display:block}
+.modal{position:fixed;inset:0;background:rgba(10,5,25,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal .sheet{width:100%;max-width:560px;max-height:85vh}
+.close{float:right;background:#eee;border:0;width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-top:14px}
+.stats b{display:block;font-size:26px;font-weight:900}
+.stats span{font-size:11px;font-weight:700;opacity:.6;line-height:1.1;display:block}
+.hist{margin-top:16px}
+.hist div{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;font-weight:800}
+.hist label{width:68px;text-align:right;opacity:.7}
+.hist i{display:block;height:20px;border-radius:6px;background:#6d3df5;color:#fff;font-style:normal;font-size:12px;padding:2px 6px;min-width:22px;text-align:right}
+.hist i.me{background:#18b35b}
+ol.rules{margin:10px 0 0 20px;font-size:16px;line-height:1.45}
+ol.rules li{margin:6px 0}
+#toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-20px);opacity:0;background:#fff;color:#1a1033;font-weight:900;padding:10px 16px;border-radius:999px;transition:.25s;z-index:30;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;font-weight:900;font-size:16px;pointer-events:none;animation:bob 1s ease-in-out infinite;opacity:.9;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+@keyframes bob{50%{transform:translate(-50%,-8px)}}
+.hidden{display:none!important}
+.world{margin-top:12px;background:#1a1033;color:#fff;border-radius:16px;padding:14px}
+.world h3{font-size:18px;font-weight:900;line-height:1.25}
+.world .hist label{color:#fff}.world .hist i{background:#6d3df5}.world .hist i.me{background:#ffcc00;color:#1a1033}
+.world .muted{color:#fff;opacity:.7;margin-top:6px}
+.lg{margin-top:12px;border:2px solid #eee;border-radius:16px;padding:12px}
+.lg h3{font-size:17px;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lg table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+.lg td{padding:7px 4px;border-top:1px solid #eee}.lg td:first-child{width:28px;font-weight:900;opacity:.5}
+.lg td.n{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}.lg tr.me td{background:#f3efff}
+.lg .note{font-size:13px;opacity:.6;margin-top:6px}
+.form input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:2px solid #ddd;margin-top:8px;outline:none;-webkit-user-select:text;user-select:text}
+.form input:focus{border-color:#6d3df5}
+.small-btn{border:0;border-radius:12px;padding:8px 12px;font:inherit;font-weight:900;font-size:14px;color:#fff;background:#6d3df5;cursor:pointer}
+.cta{margin-top:12px;background:#fff6cc;border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;font-weight:800;font-size:15px}
+.cta .small-btn{flex:none}
+@media (min-width:700px){#controls{padding-bottom:28px}.sheet{border-radius:24px;margin:0 12px 12px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <header>
+    <div class="logo">🎈 DAILY POP<small id="dayLabel">#1</small></div>
+    <div class="icons">
+      <button class="icon" id="helpBtn" aria-label="How to play">?</button>
+      <button class="icon hidden" id="leagueBtn" aria-label="Leagues">🏆</button>
+      <button class="icon" id="statsBtn" aria-label="Your stats">📊</button>
+      <button class="icon" id="muteBtn" aria-label="Sound on or off">🔊</button>
+    </div>
+  </header>
+  <div id="hud">
+    <div id="badge" class="hidden">PRACTICE</div>
+    <div id="score">0</div>
+    <div id="sub">Today's balloon</div>
+  </div>
+  <div id="spacer"></div>
+  <div id="controls" class="hidden">
+    <button class="btn" id="bankBtn" disabled>BANK<small id="bankAmt">pump first</small></button>
+    <button class="btn" id="pumpBtn">PUMP</button>
+  </div>
+  <div id="intro" class="sheet hidden"></div>
+  <div id="result" class="sheet hidden"></div>
+</div>
+<div id="hint" class="hidden">👇 Tap to pump</div>
+<div id="toast"></div>
+<div id="helpModal" class="modal hidden"><div class="sheet">
+  <button class="close" data-close>✕</button>
+  <h2>How to play</h2>
+  <ol class="rules">
+    <li>There's <b>one balloon a day</b>, and <b>everyone in the world gets the same one</b>.</li>
+    <li>Tap <b>PUMP</b> to blow it up. Every pump is worth more points than the last.</li>
+    <li>Tap <b>BANK</b> whenever you like to keep your points.</li>
+    <li>Somewhere there's a pump that <b>pops it</b>. Pop it and you score <b>0</b>.</li>
+    <li>One go a day. New balloon at midnight.</li>
+  </ol>
+  <p class="muted" style="margin-top:12px">The creaks and wobbles happen at the same size every day, so they won't tell you when it's about to go. Your friends' scores will tell you how far is safe, though.</p>
+  <p class="muted">Keyboard: Space to pump, Enter to bank.</p>
+</div></div>
+<div id="leagueModal" class="modal hidden"><div class="sheet"><button class="close" data-close>✕</button><div id="leagueBody"></div></div></div>
+<div id="statsModal" class="modal hidden"><div class="sheet">
+  <button class="close" data-close>✕</button>
+  <h2>Your stats</h2>
+  <div class="stats" id="statsGrid"></div>
+  <div class="hist" id="hist"></div>
+  <p class="muted" style="margin-top:10px">Stats are saved on this device only. Nothing is sent anywhere.</p>
+</div></div>
+<script>
+'use strict';
+// ---------- settings ----------
+const SITE_URL='https://playdailypop.com/'; // set to the live address (e.g. 'https://playdailypop.com/') once hosted, so share links always point there
+const API_URL='https://api.playdailypop.com'; // the game server, e.g. 'https://api.playdailypop.com'. Empty = offline preview with a local balloon
+const LAUNCH=[2026,12,21]; // balloon #1
+const VERSION='v1';
+const COLORS=[['Cherry','#ff3b4e'],['Bubblegum','#ff5fb8'],['Lagoon','#14c3c9'],['Grape','#8b4dff'],['Tangerine','#ff8a1f'],['Lime','#6fd43c'],['Sunshine','#ffc21a'],['Sky','#3a9bff']];
+const MOODS=[[0,"Plenty of room…"],[6,"Getting bigger…"],[13,"Feeling lucky?"],[20,"It's creaking…"],[28,"Are you mad?!"],[36,"Absolute lunatic"],[46,"This is not safe"],[58,"Legend or idiot?"]];
+
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const fmt=n=>n.toLocaleString('en-GB');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dayNum=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(LAUNCH[0],LAUNCH[1]-1,LAUNCH[2]))/864e5)+1;
+function seedFrom(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^h>>>16)>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeBalloon(seedStr){const r=rng(seedFrom(seedStr));r();const z=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());const popAt=clamp(Math.round(Math.exp(Math.log(20)+.55*z)),4,80);const c=COLORS[Math.floor(r()*COLORS.length)];return{popAt,name:c[0],color:c[1]}}
+const value=k=>k*10+Math.floor(k*k/2);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mood=k=>{let m=MOODS[0][1];for(const [t,s] of MOODS)if(k>=t)m=s;return m};
+const cleanName=(s,n)=>(s||'').replace(/[^\p{L}\p{N} ]/gu,'').replace(/\s+/g,' ').trim().slice(0,n||12);
+
+// ---------- today ----------
+const now=new Date();
+const TODAY={date:ymd(now),num:dayNum(now)};
+Object.assign(TODAY,makeBalloon('dailypop-'+VERSION+'-'+TODAY.date));
+
+// ---------- storage ----------
+const KEY='dailypop_'+VERSION;
+let store;try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){store={}}
+store.h=store.h||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+let myName=cleanName(store.name||'');
+store.leagues=store.leagues||[];
+if(!store.dev){const a=new Uint8Array(12);crypto.getRandomValues(a);store.dev=[...a].map(b=>(b%36).toString(36)).join('')+Date.now().toString(36);save()}
+const API=((new URLSearchParams(location.search).get('api'))||API_URL).replace(/\/$/,'');
+const ONLINE=!!API;
+if(ONLINE)TODAY.popAt=Infinity; // the real pop point lives on the server
+let WORLD=null,busy=false;
+async function api(path,body){const c=new AbortController();const t=setTimeout(()=>c.abort(),8000);
+  try{const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({date:TODAY.date,dev:store.dev,...body}),signal:c.signal});const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}finally{clearTimeout(t)}}
+
+// ---------- challenge link ----------
+let friend=null;
+(function(){const m=location.hash.match(/^#c=(\d+)\.(\d+)\.(.*)$/);if(!m)return;
+  const day=+m[1],k=+m[2],name=cleanName(decodeURIComponent(m[3]))||'Your friend';
+  if(day!==TODAY.num){friend={stale:true,day,name};return}
+  friend={k,name,score:k?value(k):0,popped:k===0};
+})();
+
+// ---------- audio ----------
+let AC=null,muted=localStorage.getItem('dailypop_mute')==='1',noiseBuf=null;
+function audioInit(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,audioInit,{passive:true}));
+function noise(){if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*.6,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noiseBuf}
+function env(g,t,a,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
+function sPump(k){if(muted||!AC)return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise();f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(350+k*14,t);f.frequency.exponentialRampToValueAtTime(1300+k*28,t+.13);env(g,t,.02,.4,.14);s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+.2)}
+function sCreak(level){if(muted||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),l=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.value=150+Math.random()*160;l.frequency.value=18+Math.random()*14;lg.gain.value=40;l.connect(lg).connect(o.frequency);f.type='bandpass';f.frequency.value=900;f.Q.value=3;env(g,t,.04,.05+.1*level,.32);o.connect(f).connect(g).connect(AC.destination);o.start(t);l.start(t);o.stop(t+.42);l.stop(t+.42)}
+function sPop(){if(muted||!AC)return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise();f.type='lowpass';f.frequency.setValueAtTime(5000,t);f.frequency.exponentialRampToValueAtTime(400,t+.3);env(g,t,.002,1,.35);s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+.45);const o=AC.createOscillator(),g2=AC.createGain();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(40,t+.25);env(g2,t,.003,.8,.3);o.connect(g2).connect(AC.destination);o.start(t);o.stop(t+.4)}
+function sBank(){if(muted||!AC)return;const t=AC.currentTime;[[988,0],[1319,.09],[1976,.18]].forEach(([fr,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=fr;env(g,t+d,.01,.25,.35);o.connect(g).connect(AC.destination);o.start(t+d);o.stop(t+d+.5)})}
+function sTick(){if(muted||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=660;env(g,t,.005,.08,.08);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.12)}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+// ---------- canvas ----------
+const cv=$('#c'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,bg=null,dots=[];
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+  bg=ctx.createRadialGradient(W/2,H*.42,10,W/2,H*.5,Math.max(W,H)*.8);bg.addColorStop(0,'#3a1f7a');bg.addColorStop(.55,'#22124a');bg.addColorStop(1,'#140a2b');
+  const r=rng(7);dots=[];for(let i=0;i<28;i++)dots.push({x:r()*W,y:r()*H,s:2+r()*5,p:r()*6,c:COLORS[i%COLORS.length][1]})}
+addEventListener('resize',resize);resize();
+function geo(){const top=Math.min(H*.30,190),bot=H-110;const cy=(top+bot)/2+10;const rmax=Math.min(W*.40,(bot-top)*.40,230);return{cx:W/2,cy,rmax,r0:rmax*.28}}
+const radiusFor=k=>{const g=geo();return g.r0+(g.rmax-g.r0)*(1-Math.exp(-k/18))};
+
+// ---------- game state ----------
+let mode='daily',B=TODAY,k=0,state='intro';
+let rCur=0,rVel=0,shake=0,flash=0,T=0,popT=-1,lastPump=0,passedFriend=false,squash=0,dY=null,dR=null;
+let parts=[],texts=[];
+
+function setScore(n,bump){$('#score').textContent=fmt(n);if(bump){const s=$('#score');s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump');setTimeout(()=>s.classList.remove('bump'),90)}}
+function setSub(t){$('#sub').textContent=t}
+function show(id,on){$(id).classList.toggle('hidden',!on)}
+let toastT=0;function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms||1800)}
+
+function startRound(){state='play';k=k||0;rCur=rCur||radiusFor(k);rVel=0;passedFriend=friend&&!friend.stale&&!friend.popped&&k>friend.k;
+  show('#intro',false);show('#result',false);show('#controls',true);show('#hint',k===0);updateHud()}
+function updateHud(){setScore(value(k));$('#bankAmt').textContent=k?fmt(value(k)):'pump first';$('#bankBtn').disabled=k===0;
+  setSub(k?('Pump '+k+' · '+mood(k)):(mode==='practice'?'Practice balloon':'Today: '+B.name))}
+
+function pump(){if(state!=='play'||busy)return;const t=performance.now();if(t-lastPump<85)return;lastPump=t;show('#hint',false);
+  if(ONLINE&&mode==='daily'){busy=true;sPump(k+1);squash=.6;
+    api('/api/pump').then(r=>{busy=false;if(state!=='play')return;
+      if(r.status==='play')grow(r.k,false);else{k=r.k;B.popAt=r.popAt;WORLD=r.world;if(r.status==='pop')doPop(r);else{store.h[TODAY.date]={k:r.k,popped:false,score:r.score};save();showResult()}}})
+    .catch(e=>{busy=false;toast(/many/i.test(e.message)?'Too many balloons from this connection today':'Connection hiccup. Tap again',2200)});return}
+  const next=k+1;
+  if(next>=B.popAt){k=next;doPop();return}
+  grow(next,true)}
+function grow(next,sound){const gain=value(next)-value(k);k=next;
+  if(mode==='daily'&&!ONLINE){store.cur={date:TODAY.date,k};save()}
+  rVel+=260+k*6;squash=1;if(sound)sPump(k);
+  const g=geo();texts.push({t:'+'+gain,x:g.cx+(Math.random()*80-40),y:g.cy-radiusFor(k)*1.2-10,life:1});
+  for(let i=0;i<5;i++)parts.push({kind:'puff',x:g.cx+(Math.random()*20-10),y:g.cy+radiusFor(k)*1.13+60,vx:Math.random()*60-30,vy:60+Math.random()*60,r:4+Math.random()*6,life:.6});
+  const tension=clamp((k-12)/40,0,1);if(k>=18&&Math.random()<.25+tension*.5){sCreak(tension);shake=Math.max(shake,2+tension*5)}
+  if(friend&&!friend.stale&&!friend.popped&&!passedFriend&&k>friend.k){passedFriend=true;toast('😈 You just passed '+friend.name+'!');sTick()}
+  updateHud();setScore(value(k),true)}
+
+function record(popped){if(mode!=='daily')return;store.h[TODAY.date]={k,popped,score:popped?0:value(k)};delete store.cur;save()}
+function finishFromServer(r){k=r.k;B.popAt=r.popAt;WORLD=r.world;store.h[TODAY.date]={k:r.k,popped:r.status==='pop',score:r.score};delete store.cur;save()}
+
+function doPop(r){state='pop';if(r)finishFromServer(r);else record(true);sPop();buzz([40,30,120]);flash=1;shake=26;popT=0;show('#controls',false);show('#hint',false);
+  const g=geo(),rr=rCur;for(let i=0;i<34;i++){const a=Math.random()*Math.PI*2,sp=250+Math.random()*650;parts.push({kind:'shred',x:g.cx+Math.cos(a)*rr*.9,y:g.cy+Math.sin(a)*rr*1.0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-150,rot:Math.random()*6,vr:Math.random()*16-8,w:8+Math.random()*22,h:5+Math.random()*12,life:2.2,col:B.color})}
+  setScore(0);setSub('💥 POP!');setTimeout(showResult,1250)}
+
+function doBank(){if(state!=='play'||k===0||busy)return;
+  if(ONLINE&&mode==='daily'){busy=true;$('#bankBtn').disabled=true;api('/api/bank').then(r=>{busy=false;if(r.status==='pop'){doPop(r);return}finishFromServer(r);bankFx()}).catch(e=>{busy=false;$('#bankBtn').disabled=false;toast('Connection hiccup. Tap BANK again',2200)});return}
+  record(false);bankFx()}
+function bankFx(){state='bank';sBank();buzz(30);show('#controls',false);show('#hint',false);
+  const g=geo();for(let i=0;i<22;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,sp=200+Math.random()*350;parts.push({kind:'coin',x:g.cx,y:g.cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:5+Math.random()*5,life:1.6})}
+  setSub('💰 Banked!');setTimeout(showResult,1150)}
+
+// ---------- result ----------
+function verdict(res){const maxK=B.popAt-1,maxV=value(maxK);
+  if(res.popped)return{title:'💥 POPPED!',big:'0',line:`It could take <b>${maxK} pumps</b> (worth ${fmt(maxV)}). You went for ${maxK+1}. One pump too greedy.`};
+  const left=maxK-res.k,score=value(res.k);
+  let line;
+  if(left===0)line=`🔥 <b>Perfect!</b> You stopped on the very last safe pump. It popped on the next one.`;
+  else if(left<=2)line=`😱 It popped just <b>${left+1} pump${left?'s':''}</b> after you stopped. Nerves of steel.`;
+  else line=`It would have popped on <b>pump ${B.popAt}</b>. You left <b>${fmt(maxV-score)}</b> on the table.`;
+  return{title:'💰 BANKED',big:fmt(score),line}}
+
+function vsLine(res){if(!friend||friend.stale||mode!=='daily')return'';const me=res.popped?0:value(res.k);const fs=friend.score;
+  let t;if(me>fs)t=`😎 You beat <b>${esc(friend.name)}</b> by ${fmt(me-fs)}!`;else if(me<fs)t=`😬 <b>${esc(friend.name)}</b> wins by ${fmt(fs-me)}. Revenge tomorrow?`;else t=`🤝 Dead heat with <b>${esc(friend.name)}</b>.`;
+  return`<div class="banner" style="margin-top:12px;margin-bottom:0">${t}<br><span style="font-weight:700;font-size:13px">${esc(friend.name)}: ${friend.popped?'popped 💥':fmt(fs)} · You: ${me?fmt(me):'popped 💥'}</span></div>`}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function worldBlock(res){if(!WORLD||mode!=='daily')return'';const w=WORLD;const pc=w.players?Math.round(100*w.popped/w.players):0;
+  let head;if(w.players<5)head=`🌍 You're one of the first ${w.players} player${w.players===1?'':'s'} today!`;else if(res.popped)head=`💥 You and <b>${pc}%</b> of ${fmt(w.players)} players popped it today`;else head=`🌍 You beat <b>${w.beat}%</b> of ${fmt(w.players)} players today`;
+  const labels=['💥 Pop','1–199','200–399','400–599','600–899','900+'];const sc=res.popped?0:value(res.k);const mine=res.popped?0:sc<200?1:sc<400?2:sc<600?3:sc<900?4:5;const mx=Math.max(1,...w.hist);
+  return`<div class="world"><h3>${head}</h3><div class="hist">${w.hist.map((n,i)=>`<div><label>${labels[i]}</label><i class="${i===mine?'me':''}" style="width:${8+n/mx*82}%">${w.players?Math.round(100*n/w.players):0}%</i></div>`).join('')}</div>
+    <p class="muted">🎯 ${fmt(w.perfect)} perfect bank${w.perfect===1?'':'s'} · Best today ${fmt(w.best)}</p></div>`}
+function leagueSlot(){if(!ONLINE||mode!=='daily')return'';return store.leagues.length?'<div id="lgSlot"><div class="lg"><h3>🏆 Your league</h3><p class="note">Loading…</p></div></div>':`<div class="cta"><span>🏆 Start a league for your group chat. Weekly table, resets every Monday.</span><button class="small-btn" id="ctaLeague">Start one</button></div>`}
+function lgTable(L,compact){const rows=compact?L.rows.slice(0,6):L.rows;
+  const today=r=>!r.today?'<span style="opacity:.4">–</span>':r.today.status==='hidden'?'✅':r.today.status==='pop'?'💥':fmt(r.today.score);
+  return`<table><tr style="font-size:12px;opacity:.55;font-weight:800"><td></td><td></td><td class="n">Today</td><td class="n">Week</td></tr>${rows.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${esc(r.name)}${L.champ===r.name?' 👑':''}</td><td class="n" title="Today">${today(r)}</td><td class="n">${fmt(r.week)}</td></tr>`).join('')}</table>
+  <p class="note">${L.iPlayed?'Resets every Monday':'✅ = played today. Scores stay hidden until you\'ve played 🤫'}${L.champ?' · 👑 last week\'s winner':''}</p>`}
+async function fillLeagueSlot(){const slot=$('#lgSlot');if(!slot)return;try{const r=await api('/api/league',{codes:store.leagues.map(l=>l.code)});const L=r.leagues[0];if(!L){slot.innerHTML='';return}
+  slot.innerHTML=`<div class="lg"><h3><span>🏆 ${esc(L.name)}</span><button class="small-btn" id="lgOpen">All leagues</button></h3>${lgTable(L,true)}</div>`;$('#lgOpen').onclick=()=>openLeagues()}catch(e){slot.innerHTML=''}}
+function showResult(){state='done';show('#controls',false);show('#intro',false);const res=mode==='daily'?store.h[TODAY.date]:{k,popped:k>=B.popAt};const v=verdict(res);
+  const el=$('#result');
+  if(mode==='practice'){el.innerHTML=`<h2>${v.title} <span style="opacity:.5;font-size:18px">practice</span></h2><p style="font-size:44px;font-weight:900;line-height:1;margin-top:4px">${v.big}</p><div class="reveal">${v.line}</div>
+    <button class="btn big orange" id="againBtn">🎈 ANOTHER PRACTICE BALLOON</button><div class="links"><button class="link" id="backBtn">Back to today's result</button></div>`;
+    show('#result',true);$('#againBtn').onclick=startPractice;$('#backBtn').onclick=()=>{loadDaily();showResult()};setScore(res.popped?0:value(res.k));return}
+  el.innerHTML=`<h2>${v.title}</h2><p style="font-size:48px;font-weight:900;line-height:1;margin-top:4px">${v.big}</p>
+    <div class="reveal">${v.line}</div>${vsLine(res)}${worldBlock(res)}${leagueSlot()}
+    <div class="namebox">Your name <input id="nameIn" maxlength="12" placeholder="for the challenge" value="${esc(myName)}"></div>
+    <button class="btn big green" id="shareBtn">📲 SHARE &amp; CHALLENGE</button>
+    <div class="row" style="margin-top:10px"><button class="btn dark" style="padding:12px;font-size:15px" id="copyBtn">Copy result</button><button class="btn purple" style="padding:12px;font-size:15px" id="practiceBtn">Practice balloon</button></div>
+    <div class="count">Next balloon in<b id="countdown">--:--:--</b></div>
+    <p class="muted" style="text-align:center;margin-top:8px">Your share won't give away where it pops 🤫</p>`;
+  show('#result',true);
+  $('#nameIn').oninput=e=>{myName=cleanName(e.target.value);store.name=myName;save()};
+  $('#shareBtn').onclick=()=>share(true);$('#copyBtn').onclick=()=>share(false);$('#practiceBtn').onclick=startPractice;
+  if($('#ctaLeague'))$('#ctaLeague').onclick=()=>openLeagues('create');fillLeagueSlot();
+  setScore(res.popped?0:value(res.k));setSub(res.popped?'Popped on pump '+res.k:'Banked after '+res.k+' pumps');tickCountdown()}
+
+function shareText(){const res=store.h[TODAY.date];const base=(SITE_URL||location.href.split('#')[0]);
+  const link=base+'#c='+TODAY.num+'.'+(res.popped?0:res.k)+'.'+encodeURIComponent(myName||'A friend');
+  const wl=WORLD&&WORLD.players>=5?(res.popped?`\n💥 Like ${Math.round(100*WORLD.popped/WORLD.players)}% of players`:`\n🌍 Beat ${WORLD.beat}% of players`):'';
+  if(res.popped)return`🎈 Daily Pop #${TODAY.num}\n💥 POPPED. Scored 0.${wl}\nGot more nerve than me? 👉 ${link}`;
+  const blocks=Math.min(14,Math.ceil(res.k/3));let strip='';for(let i=1;i<=blocks;i++){const p=i*3;strip+=p<=9?'🟢':p<=18?'🟡':p<=27?'🟠':'🔴'}
+  if(Math.ceil(res.k/3)>14)strip+='…';
+  return`🎈 Daily Pop #${TODAY.num}\n💰 Banked ${fmt(value(res.k))}${wl}\n${strip}\nBeat me 👉 ${link}`}
+async function share(native,custom){const txt=custom||shareText();
+  if(native&&navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(txt);toast('Copied! Paste it in your group chat 👍',2400)}catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied! Paste it in your group chat 👍',2400)}catch(_){toast('Couldn\u2019t copy. Try again')}ta.remove()}}
+
+function tickCountdown(){const c=$('#countdown');if(!c)return;const n=new Date(),mid=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);const s=Math.max(0,Math.floor((mid-n)/1000));c.textContent=pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)}
+setInterval(()=>{tickCountdown();if(ymd(new Date())!==TODAY.date&&state!=='play')location.reload()},1000);
+
+// ---------- practice ----------
+function startPractice(){mode='practice';B=makeBalloon('practice-'+Math.random());k=0;rCur=radiusFor(0);parts=[];texts=[];popT=-1;flash=0;show('#badge',true);startRound()}
+function loadDaily(){mode='daily';B=TODAY;const r=store.h[TODAY.date];k=r?r.k:0;rCur=radiusFor(Math.min(k,B.popAt-1));parts=[];texts=[];popT=-1;flash=0;show('#badge',false)}
+
+// ---------- intro ----------
+function showIntro(){state='intro';show('#controls',false);const el=$('#intro');let banner='';
+  if(friend&&friend.stale)banner=`<div class="banner">That challenge was for balloon #${friend.day}. Today's is a brand new balloon 🎈</div>`;
+  else if(friend)banner=`<div class="banner">${friend.popped?`💥 <b>${esc(friend.name)}</b> popped today's balloon. Can you bank anything?`:`🎈 <b>${esc(friend.name)}</b> banked <b>${fmt(friend.score)}</b> on today's balloon. Beat it!`}</div>`;
+  el.innerHTML=`${banner}<h2>Balloon #${TODAY.num}: ${B.name}</h2>
+    <p>Everyone in the world gets <b>this exact balloon</b> today. Pump it as far as you dare, then <b>bank</b>. Pop it and you get <b>nothing</b>.</p>
+    <p class="muted">One go. No do-overs.</p>
+    <button class="btn big orange" id="goBtn">LET'S PUMP 🎈</button>
+    <div class="links"><button class="link" id="howBtn">How to play</button><button class="link" id="pracBtn">Practise first</button></div>`;
+  show('#intro',true);$('#goBtn').onclick=startRound;$('#howBtn').onclick=()=>openModal('#helpModal');$('#pracBtn').onclick=startPractice;updateHud()}
+
+// ---------- leagues ----------
+let joinCode=(location.hash.match(/^#l=([A-Za-z0-9]{6})$/)||[])[1];joinCode=joinCode&&joinCode.toUpperCase();
+function nameField(){return`<input id="lgName" maxlength="12" placeholder="Your name" value="${esc(myName)}">`}
+function takeName(){const n=cleanName($('#lgName').value);if(!n){toast('Add your name first');return null}myName=n;store.name=n;save();return n}
+async function openLeagues(view){show('#leagueModal',true);const body=$('#leagueBody');
+  if(view==='join'&&joinCode){body.innerHTML='<h2>Join league</h2><p class="muted">Loading…</p>';
+    try{const info=await api('/api/league/info',{code:joinCode});
+      if(info.joined){joinCode=null;history.replaceState(null,'',location.pathname+location.search);openLeagues();return}
+      body.innerHTML=`<h2>🏆 Join "${esc(info.name)}"?</h2><p>${info.members} member${info.members===1?'':'s'} so far. Everyone plays the same balloon each day, and scores add up over the week. The table resets every Monday.</p><div class="form">${nameField()}</div><button class="btn big green" id="joinGo">JOIN LEAGUE</button>`;
+      $('#joinGo').onclick=async()=>{const n=takeName();if(!n)return;try{const r=await api('/api/league/join',{code:joinCode,player:n});if(!store.leagues.some(l=>l.code===r.code))store.leagues.push({code:r.code,name:r.name});save();joinCode=null;history.replaceState(null,'',location.pathname+location.search);toast('You\'re in! 🏆');if(state==='done')showResult();openLeagues()}catch(e){toast(e.message)}}}
+    catch(e){body.innerHTML=`<h2>League not found</h2><p>That invite link doesn't work any more.</p>`;joinCode=null}
+    return}
+  const createForm=`<div class="form" id="createForm"><b>Start a new league</b><input id="lgLeague" maxlength="20" placeholder="League name, e.g. Sunday Padel Lot">${nameField()}<button class="btn big purple" id="lgCreate" style="margin-top:10px">CREATE LEAGUE</button></div>`;
+  if(view==='create'||!store.leagues.length){body.innerHTML=`<h2>🏆 Leagues</h2><p>Make a private league for your group chat. Everyone plays the same balloon each day, scores add up over the week, and the table resets every Monday. Last week's winner gets the 👑.</p>${createForm}`;bindCreate();return}
+  body.innerHTML='<h2>🏆 Your leagues</h2><p class="muted">Loading…</p>';
+  try{const r=await api('/api/league',{codes:store.leagues.map(l=>l.code)});
+    const alive=new Set(r.leagues.map(L=>L.code));store.leagues=store.leagues.filter(l=>alive.has(l.code));save();
+    body.innerHTML='<h2>🏆 Your leagues</h2>'+r.leagues.map(L=>`<div class="lg"><h3><span>${esc(L.name)}</span><button class="small-btn" data-invite="${L.code}">Invite</button></h3>${lgTable(L,false)}<button class="link" data-leave="${L.code}" style="font-size:13px;margin-top:6px">Leave league</button></div>`).join('')+'<details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">Start another league</summary>'+createForm+'</details>';
+    body.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>{const L=r.leagues.find(x=>x.code===b.dataset.invite);share(true,`🏆 Join my Daily Pop league "${L.name}"\nOne balloon a day. Same one for everyone. Weekly table, bragging rights.\n👉 ${(SITE_URL||location.href.split('#')[0])}#l=${L.code}`)});
+    body.querySelectorAll('[data-leave]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to leave';return}try{await api('/api/league/leave',{code:b.dataset.leave});store.leagues=store.leagues.filter(l=>l.code!==b.dataset.leave);save();openLeagues()}catch(e){toast(e.message)}});
+    bindCreate()}catch(e){body.innerHTML='<h2>🏆 Your leagues</h2><p>Couldn\'t load leagues. Check your connection.</p>'}}
+function bindCreate(){const b=$('#lgCreate');if(!b)return;b.onclick=async()=>{const lname=cleanName($('#lgLeague').value,20);if(!lname){toast('Give your league a name');return}const n=takeName();if(!n)return;
+  try{b.disabled=true;const r=await api('/api/league/create',{league:lname,player:n});store.leagues.push({code:r.code,name:r.name});save();toast('League created! Now invite your group 👇',2600);if(state==='done')showResult();openLeagues()}catch(e){b.disabled=false;toast(e.message)}}}
+$('#leagueBtn').onclick=()=>openLeagues();
+
+// ---------- modals ----------
+function openModal(id){if(id==='#statsModal')renderStats();show(id,true)}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.hasAttribute('data-close'))m.classList.add('hidden')}));
+$('#helpBtn').onclick=()=>openModal('#helpModal');$('#statsBtn').onclick=()=>openModal('#statsModal');
+function setMuteIcon(){$('#muteBtn').textContent=muted?'🔇':'🔊'}setMuteIcon();
+$('#muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('dailypop_mute',muted?'1':'0');setMuteIcon()};
+
+function renderStats(){const days=Object.keys(store.h).sort();const rs=days.map(d=>store.h[d]);const played=rs.length,banked=rs.filter(r=>!r.popped);
+  const best=banked.reduce((m,r)=>Math.max(m,r.score),0),avg=banked.length?Math.round(rs.reduce((s,r)=>s+r.score,0)/played):0;
+  let streak=0;const d=new Date();if(!store.h[ymd(d)])d.setDate(d.getDate()-1);while(store.h[ymd(d)]){streak++;d.setDate(d.getDate()-1)}
+  let maxS=0,run=0,prev=null;for(const day of days){const dt=new Date(day+'T12:00:00');if(prev&&Math.round((dt-prev)/864e5)===1)run++;else run=1;maxS=Math.max(maxS,run);prev=dt}
+  $('#statsGrid').innerHTML=`<div><b>${played}</b><span>Played</span></div><div><b>${played?Math.round(banked.length/played*100):0}%</b><span>Banked</span></div><div><b>${streak}</b><span>Day streak</span></div><div><b>${maxS}</b><span>Best streak</span></div>
+    <div style="grid-column:span 2"><b>${fmt(best)}</b><span>Best bank</span></div><div style="grid-column:span 2"><b>${fmt(avg)}</b><span>Average score</span></div>`;
+  const buckets=[['💥 Pop',r=>r.popped],['1–199',r=>!r.popped&&r.score<200],['200–399',r=>r.score>=200&&r.score<400],['400–599',r=>r.score>=400&&r.score<600],['600–899',r=>r.score>=600&&r.score<900],['900+',r=>r.score>=900]];
+  const today=store.h[TODAY.date];const counts=buckets.map(([,f])=>rs.filter(f).length),mx=Math.max(1,...counts);
+  $('#hist').innerHTML='<b style="font-size:14px">Score spread</b>'+buckets.map(([l,f],i)=>`<div><label>${l}</label><i class="${today&&f(today)?'me':''}" style="width:${8+counts[i]/mx*82}%">${counts[i]}</i></div>`).join('')}
+
+// ---------- input ----------
+$('#pumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();pump()});
+$('#bankBtn').addEventListener('click',doBank);
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;const g=geo(),r=rCur;if(Math.hypot(e.clientX-g.cx,(e.clientY-g.cy)/1.13)<r*1.15)pump()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(state==='play'){if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();pump()}else if(e.code==='Enter'||e.code==='KeyB'){e.preventDefault();doBank()}}else if(state==='intro'&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();startRound()}});
+
+// ---------- drawing ----------
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=amt<0?0:255,p=Math.abs(amt);r=Math.round((f-r)*p+r);g=Math.round((f-g)*p+g);b=Math.round((f-b)*p+b);return`rgb(${r},${g},${b})`}
+function drawBalloon(x,y,r,col,tension,alpha){const rx=r*(1-squash*.05),ry=r*1.13*(1+squash*.04);
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+ry+r*.12);for(let i=1;i<=12;i++){const yy=y+ry+r*.12+i*12;ctx.lineTo(x+Math.sin(T*3+i*.8)*5*(i/12),yy)}ctx.stroke();
+  if(tension>0){ctx.shadowColor=`rgba(255,40,60,${.25+tension*.6})`;ctx.shadowBlur=20+tension*50}
+  const gr=ctx.createRadialGradient(x-rx*.35,y-ry*.4,r*.08,x,y,r*1.25);gr.addColorStop(0,shade(col,.55-tension*.25));gr.addColorStop(.45,col);gr.addColorStop(1,shade(col,-.45));
+  ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle=shade(col,-.3);ctx.beginPath();ctx.moveTo(x-r*.09,y+ry+r*.13);ctx.lineTo(x+r*.09,y+ry+r*.13);ctx.lineTo(x,y+ry-r*.02);ctx.closePath();ctx.fill();
+  ctx.fillStyle=`rgba(255,255,255,${.5-tension*.15})`;ctx.beginPath();ctx.ellipse(x-rx*.4,y-ry*.42,rx*.16,ry*.27,-.55,0,Math.PI*2);ctx.fill();
+  if(tension>.35){ctx.strokeStyle=`rgba(255,255,255,${(tension-.35)*.5})`;ctx.lineWidth=1.5;for(let i=0;i<5;i++){const a=-1.2+i*.55;ctx.beginPath();ctx.arc(x,y,r*(.72+i*.05),a,a+.35);ctx.stroke()}}
+  ctx.restore()}
+function drawGhost(g){if(!friend||friend.stale||friend.popped||mode!=='daily'||state==='done')return;const r=radiusFor(friend.k);
+  ctx.save();ctx.setLineDash([8,8]);ctx.lineDashOffset=-T*20;ctx.strokeStyle=passedFriend?'rgba(255,204,0,.35)':'rgba(255,204,0,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(g.cx,g.cy,r,r*1.13,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='900 14px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffcc00';ctx.fillText(friend.name+': '+fmt(friend.score),g.cx,g.cy-r*1.13-10);ctx.restore()}
+function update(dt){T+=dt;const target=radiusFor(Math.min(k,B.popAt-1));rVel+=(target-rCur)*90*dt;rVel*=Math.pow(.0009,dt);rCur+=rVel*dt;squash=Math.max(0,squash-dt*6);
+  shake=Math.max(0,shake-dt*(state==='pop'?40:12));flash=Math.max(0,flash-dt*3);if(popT>=0)popT+=dt;
+  {const g=geo();let tY=g.cy,tR=rCur;
+   if(state==='bank'||state==='done'){const top=$('#hud').getBoundingClientRect().bottom+18;const rs=$('#result');const st=rs.classList.contains('hidden')?H*.46:rs.getBoundingClientRect().top;const avail=Math.max(0,st-14-top);
+     tR=Math.max(0,Math.min(rCur,avail/2/1.2,W*.28));tY=top+avail/2-tR*.12}
+   if(dY===null||state==='play'||state==='intro'||state==='pop'){dY=tY;dR=tR}else{const a=Math.min(1,dt*5);dY+=(tY-dY)*a;dR+=(tR-dR)*a}}
+  for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.kind==='shred'){p.vy+=900*dt;p.vx*=.985;p.rot+=p.vr*dt}else if(p.kind==='coin'){p.vy+=700*dt}else{p.r+=dt*14}}
+  parts=parts.filter(p=>p.life>0&&p.y<H+60);for(const t of texts){t.life-=dt*1.2;t.y-=50*dt}texts=texts.filter(t=>t.life>0)}
+function draw(){ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(const d of dots){ctx.globalAlpha=.18;ctx.fillStyle=d.c;ctx.beginPath();ctx.arc(d.x,(d.y-T*8*d.s)%(H+20)+(d.y-T*8*d.s<0?H+20:0),d.s,0,7);ctx.fill()}ctx.globalAlpha=1;
+  const g=geo();const tension=clamp((k-12)/40,0,1);
+  const wob=state==='play'?Math.max(0,k-14)*.12:0;
+  const sx=(Math.random()-.5)*shake+Math.sin(T*31)*wob,sy=(Math.random()-.5)*shake+Math.cos(T*27)*wob*.6;
+  ctx.save();ctx.translate(sx,sy);
+  drawGhost(g);
+  const res=mode==='daily'?store.h[TODAY.date]:null;
+  if(state==='play'||state==='intro')drawBalloon(g.cx,g.cy,rCur,B.color,state==='play'?tension:0,1);
+  else if(state==='bank'||(state==='done'&&!(res?res.popped:k>=B.popAt))){if(dR>14)drawBalloon(g.cx,dY+(state==='done'?Math.sin(T*1.6)*5:0),dR,B.color,0,1)}
+  else if(state==='done'){const s=Math.min(g.rmax*.3,W*.2);ctx.fillStyle=shade(B.color,-.25);ctx.beginPath();ctx.ellipse(g.cx,dY+s*.3,s,s*.25,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(g.cx-s*.4,dY+s*.12,s*.35,s*.18,.4,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(g.cx+s*.45,dY+s*.15,s*.28,s*.14,-.5,0,7);ctx.fill()}
+  for(const p of parts){ctx.globalAlpha=clamp(p.life*1.5,0,1);if(p.kind==='shred'){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.col;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}else if(p.kind==='coin'){ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.fillStyle='#e0a800';ctx.beginPath();ctx.arc(p.x,p.y,p.r*.55,0,7);ctx.fill()}else{ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}}ctx.globalAlpha=1;
+  ctx.font='900 22px system-ui,sans-serif';ctx.textAlign='center';for(const t of texts){ctx.globalAlpha=clamp(t.life,0,1);ctx.fillStyle='#ffe066';ctx.fillText(t.t,t.x,t.y)}ctx.globalAlpha=1;
+  if(popT>=0&&popT<1.3){const s=Math.min(1,popT*8)*(1+Math.sin(popT*20)*.04*Math.max(0,1-popT));ctx.save();ctx.translate(g.cx,g.cy);ctx.rotate(-.12);ctx.scale(s,s);
+    ctx.fillStyle='#ffe14d';ctx.beginPath();for(let i=0;i<24;i++){const a=i/24*Math.PI*2,rr=i%2?g.rmax*.55:g.rmax*.95;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*.8)}ctx.closePath();ctx.fill();
+    ctx.font=`900 italic ${Math.round(g.rmax*.5)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=8;ctx.strokeStyle='#1a1033';ctx.strokeText('POP!',0,0);ctx.fillStyle='#ff3b4e';ctx.fillText('POP!',0,0);ctx.restore()}
+  ctx.restore();
+  if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash*.7})`;ctx.fillRect(0,0,W,H)}}
+let last=0;function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(frame)}
+
+// ---------- boot ----------
+$('#dayLabel').textContent='#'+TODAY.num+' · '+TODAY.name;
+loadDaily();
+requestAnimationFrame(frame);
+function bootLocal(){if(store.h[TODAY.date]){state='done';showResult()}
+  else if(store.cur&&store.cur.date===TODAY.date&&store.cur.k>0){k=store.cur.k;rCur=radiusFor(k);startRound();toast('Welcome back! Your balloon is still at pump '+k,2600)}
+  else{rCur=radiusFor(0);showIntro()}}
+async function bootOnline(){show('#leagueBtn',true);rCur=radiusFor(0);const el=$('#intro');el.innerHTML='<h2>Fetching today\'s balloon…</h2><p class="muted">One sec 🎈</p>';show('#intro',true);
+  try{const r=await api('/api/play');
+    if(r.status==='new'){k=0;showIntro()}
+    else if(r.status==='play'){k=r.k;rCur=radiusFor(k);startRound();if(k)toast('Welcome back! Your balloon is still at pump '+k,2600)}
+    else{finishFromServer(r);rCur=radiusFor(Math.max(0,r.status==='pop'?r.k-1:r.k));state='done';showResult()}
+  }catch(e){el.innerHTML=`<h2>Can't reach today's balloon</h2><p>Check your connection and try again.</p><button class="btn big orange" id="retryBtn">TRY AGAIN</button><div class="links"><button class="link" id="pracBtn2">Play a practice balloon</button></div>`;$('#retryBtn').onclick=bootOnline;$('#pracBtn2').onclick=startPractice;return}
+  if(joinCode)openLeagues('join')}
+ONLINE?bootOnline():bootLocal();
+</script>
+</body>
+</html>
