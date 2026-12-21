@@ -1,0 +1,34 @@
+name: Daily clip
+on:
+  schedule:            # after midnight has passed in the US too, so nobody is spoiled; the later ones are backups
+    - cron: '7 8 * * *'
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['clips/**', '.github/workflows/daily-clip.yml']
+permissions:
+  contents: write
+concurrency: daily-clip
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Already made today?
+        id: done
+        run: |
+          y=$(date -u -d yesterday +%F)
+          if [ "${{ github.event_name }}" = schedule ] && git fetch -q --depth 1 origin clips && git show FETCH_HEAD:stats.json | grep -q "\"$y\""; then echo skip=1 >> "$GITHUB_OUTPUT"; fi
+      - name: Make the clip
+        if: steps.done.outputs.skip != '1'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji
+          pip install -q playwright numpy scipy
+          mkdir /tmp/out && python clips/stats.py /tmp/out/stats.json && python clips/render.py /tmp/out/stats.json /tmp/out/clip.mp4
+      - name: Save it on the clips branch (always one commit, so the repo stays small)
+        if: steps.done.outputs.skip != '1'
+        run: |
+          cd /tmp/out && git init -q -b clips && git add . && git -c user.name=daily-pop -c user.email=actions@github.com commit -qm "Clip"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" clips
